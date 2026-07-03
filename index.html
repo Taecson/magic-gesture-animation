@@ -1,0 +1,1319 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arcanum // ASCII Spellcraft</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --gold: rgb(212, 175, 106);
+        --gold-bright: rgb(255, 225, 140);
+        --gold-soft: rgb(229, 201, 138);
+        --purple: rgb(160, 120, 240);
+        --ink: rgb(7, 5, 13);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: var(--ink);
+      }
+
+      body {
+        font-family: "Courier New", monospace;
+      }
+
+      #camera,
+      #veil,
+      #stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      #camera {
+        object-fit: cover;
+        transform: scaleX(-1);
+        background: radial-gradient(circle at 50% 45%, rgb(20, 14, 30), rgb(4, 3, 7));
+      }
+
+      #veil {
+        pointer-events: none;
+        background: rgba(0, 0, 0, 0.5);
+      }
+
+      #stage {
+        pointer-events: none;
+      }
+
+      .hud {
+        position: fixed;
+        z-index: 4;
+        color: rgba(255, 225, 140, 0.82);
+        letter-spacing: 0.13em;
+        text-shadow: 0 0 8px rgba(255, 225, 140, 0.68), 0 0 22px rgba(160, 120, 240, 0.42);
+        user-select: none;
+      }
+
+      #telemetry {
+        top: 24px;
+        left: 26px;
+        font: 700 14px/1.65 "Courier New", monospace;
+      }
+
+      #spell-panel {
+        top: 24px;
+        right: 26px;
+        max-width: 370px;
+        text-align: right;
+      }
+
+      #spell-name {
+        color: var(--gold-bright);
+        font: 700 18px/1.2 "Cinzel", Georgia, serif;
+        letter-spacing: 0.16em;
+      }
+
+      #debug {
+        margin-top: 12px;
+        color: rgba(229, 201, 138, 0.68);
+        font: 700 12px/1.55 "Courier New", monospace;
+        letter-spacing: 0.11em;
+        white-space: pre-line;
+      }
+
+      #prompt {
+        bottom: 28px;
+        left: 50%;
+        width: min(820px, calc(100vw - 64px));
+        transform: translateX(-50%);
+        color: rgba(255, 225, 140, 0.85);
+        font: 700 15px/1.4 "Courier New", monospace;
+        text-align: center;
+      }
+
+      .corner {
+        position: fixed;
+        z-index: 4;
+        width: 42px;
+        height: 42px;
+        color: rgba(255, 225, 140, 0.54);
+        font: 700 34px/1 "Courier New", monospace;
+        text-shadow: 0 0 10px rgba(212, 175, 106, 0.62);
+        user-select: none;
+      }
+
+      .corner.tl {
+        top: 10px;
+        left: 11px;
+      }
+
+      .corner.tr {
+        top: 10px;
+        right: 11px;
+        text-align: right;
+      }
+
+      .corner.bl {
+        bottom: 10px;
+        left: 11px;
+      }
+
+      .corner.br {
+        right: 11px;
+        bottom: 10px;
+        text-align: right;
+      }
+
+      #start-screen {
+        position: fixed;
+        z-index: 8;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: rgba(4, 3, 8, 0.82);
+        transition: opacity 260ms ease;
+      }
+
+      #start-screen.hidden {
+        pointer-events: none;
+        opacity: 0;
+      }
+
+      .entry-card {
+        width: min(620px, 100%);
+        padding: 46px 42px 40px;
+        border: 1px solid rgba(212, 175, 106, 0.44);
+        background: linear-gradient(145deg, rgba(18, 12, 29, 0.94), rgba(7, 5, 12, 0.92));
+        box-shadow: 0 0 42px rgba(143, 109, 219, 0.18), inset 0 0 36px rgba(212, 175, 106, 0.06);
+        text-align: center;
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        color: var(--gold-bright);
+        font: 700 clamp(24px, 5vw, 39px)/1.15 "Cinzel", Georgia, serif;
+        letter-spacing: 0.14em;
+        text-shadow: 0 0 19px rgba(212, 175, 106, 0.56);
+      }
+
+      .entry-card p {
+        margin: 0 auto;
+        max-width: 490px;
+        color: rgba(229, 201, 138, 0.72);
+        font: 700 12px/1.8 "Courier New", monospace;
+        letter-spacing: 0.12em;
+      }
+
+      #start-button {
+        margin-top: 30px;
+        padding: 14px 25px;
+        border: 1px solid rgba(255, 225, 140, 0.58);
+        background: rgba(212, 175, 106, 0.11);
+        color: var(--gold-bright);
+        cursor: pointer;
+        font: 700 13px/1 "Cinzel", Georgia, serif;
+        letter-spacing: 0.18em;
+        text-shadow: 0 0 11px rgba(255, 225, 140, 0.6);
+        transition: 180ms ease;
+      }
+
+      #start-button:hover,
+      #start-button:focus-visible {
+        border-color: var(--gold-bright);
+        background: rgba(212, 175, 106, 0.22);
+        box-shadow: 0 0 22px rgba(212, 175, 106, 0.18);
+        outline: none;
+      }
+
+      #error {
+        min-height: 18px;
+        margin-top: 18px;
+        color: rgba(214, 154, 255, 0.9);
+        font: 700 11px/1.5 "Courier New", monospace;
+        letter-spacing: 0.1em;
+      }
+
+      @media (max-width: 700px) {
+        #telemetry {
+          top: 19px;
+          left: 20px;
+          font-size: 11px;
+        }
+
+        #spell-panel {
+          top: 19px;
+          right: 20px;
+        }
+
+        #spell-name {
+          font-size: 14px;
+        }
+
+        #debug {
+          font-size: 10px;
+        }
+
+        #prompt {
+          bottom: 21px;
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <video id="camera" autoplay playsinline muted></video>
+    <div id="veil"></div>
+    <canvas id="stage"></canvas>
+
+    <div class="corner tl">[</div>
+    <div class="corner tr">]</div>
+    <div class="corner bl">[</div>
+    <div class="corner br">]</div>
+
+    <div id="telemetry" class="hud">
+      <div id="connection">LINK // STANDBY</div>
+      <div id="state">STATE // IDLE</div>
+      <div id="gestures">GESTURE // —</div>
+    </div>
+    <div id="spell-panel" class="hud">
+      <div id="spell-name">NO ACTIVE SPELL</div>
+      <div id="debug"></div>
+    </div>
+    <div id="prompt" class="hud">BRING TWO FINGERS TOGETHER TO SUMMON</div>
+
+    <div id="start-screen">
+      <section class="entry-card">
+        <h1>ARCANUM</h1>
+        <p>
+          PRESENT BOTH HANDS TO THE AETHER LENS. YOUR CAMERA REMAINS WITHIN THIS DEVICE.
+          SOUND AND VISION AWAKEN TOGETHER.
+        </p>
+        <button id="start-button" type="button">BEGIN INITIATION</button>
+        <div id="error"></div>
+      </section>
+    </div>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"
+      crossorigin="anonymous"
+    ></script>
+    <script type="module">
+      import { SPELL_TYPES, _drawGlyph, _sampleSpellPoints, renderSpell, setSpellRenderQuality } from "./spells.js";
+
+      const TAU = Math.PI * 2;
+      const GOLD = "rgb(255,225,140)";
+      const GOLD_MID = "rgb(229,201,138)";
+      const GOLD_DARK = "rgb(212,175,106)";
+      const PURPLE = "rgb(160,120,240)";
+      const PURPLE_DARK = "rgb(143,109,219)";
+      const ASCII = "0123456789.:+*oO";
+      const DETECTION_INTERVAL = 34;
+      const HAND_CONNECTIONS = [
+        [0, 1], [1, 2], [2, 3], [3, 4],
+        [0, 5], [5, 6], [6, 7], [7, 8],
+        [5, 9], [9, 10], [10, 11], [11, 12],
+        [9, 13], [13, 14], [14, 15], [15, 16],
+        [13, 17], [17, 18], [18, 19], [19, 20], [17, 0],
+      ];
+      const FINGERTIPS = [4, 8, 12, 16, 20];
+      const PALM_POINTS = [0, 5, 9, 13, 17];
+      const STATE_PROMPTS = {
+        IDLE: "BRING TWO FINGERS TOGETHER TO SUMMON",
+        GLOBE: "RIGHT HAND // CLOSE FIST THEN OPEN PALM TO SHAPE",
+        SHAPE: "FRAME THE SPELL TO CHARGE // PINCH EMPTY HAND TO SHIFT FORM",
+        CHARGE: "COMPRESS TO SEAL // PRESS BOTH HANDS DOWN TO RELEASE",
+        SEAL: "SEAL LOCKED // PRESS BOTH HANDS DOWN TO RELEASE",
+        BLAST: "ARCANE FORM RELEASED",
+      };
+
+      const canvas = document.querySelector("#stage");
+      const ctx = canvas.getContext("2d");
+      const video = document.querySelector("#camera");
+      const startScreen = document.querySelector("#start-screen");
+      const startButton = document.querySelector("#start-button");
+      const errorLine = document.querySelector("#error");
+      const connectionLine = document.querySelector("#connection");
+      const stateLine = document.querySelector("#state");
+      const gestureLine = document.querySelector("#gestures");
+      const spellNameLine = document.querySelector("#spell-name");
+      const debugLine = document.querySelector("#debug");
+      const promptLine = document.querySelector("#prompt");
+
+      const app = {
+        width: window.innerWidth,
+        height: window.innerHeight,
+        dpr: 1,
+        frame: 0,
+        time: performance.now(),
+        started: false,
+        connected: false,
+        hands: { left: null, right: null },
+        lastHands: { left: null, right: null },
+        pinchLatch: { left: false, right: false },
+        handTrails: [],
+        sparkles: [],
+        state: "IDLE",
+        stateFrames: 0,
+        missingFrames: 0,
+        activeHand: "right",
+        spellIndex: 0,
+        spellPos: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
+        lastSpellScale: 1,
+        globePos: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
+        globeRadius: 74,
+        globeTargetRadius: 74,
+        globeFistSeen: false,
+        framingFrames: 0,
+        switchCooldown: 0,
+        transferCooldown: 0,
+        transfer: null,
+        charge: null,
+        sealScale: 0.58,
+        blast: null,
+        audio: null,
+        noiseBuffer: null,
+        mpHands: null,
+        stream: null,
+        sendingFrame: false,
+        lastDetectionAt: 0,
+        performance: {
+          tier: "BALANCED",
+          dprCap: 1.5,
+          glyphStride: 1,
+          fps: 60,
+          frames: 0,
+          sampleStarted: performance.now(),
+          recoverySamples: 0,
+        },
+      };
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function lerp(a, b, amount) {
+        return a + (b - a) * amount;
+      }
+
+      function mixPoint(a, b, amount) {
+        return { x: lerp(a.x, b.x, amount), y: lerp(a.y, b.y, amount) };
+      }
+
+      function distance(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      }
+
+      function normalized(from, to) {
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const length = Math.hypot(dx, dy) || 1;
+        return { x: dx / length, y: dy / length };
+      }
+
+      function dot(a, b) {
+        return a.x * b.x + a.y * b.y;
+      }
+
+      function randomChar() {
+        return ASCII[Math.floor(Math.random() * ASCII.length)];
+      }
+
+      function currentSpell() {
+        return SPELL_TYPES[app.spellIndex];
+      }
+
+      function resizeCanvas() {
+        app.width = window.innerWidth;
+        app.height = window.innerHeight;
+        app.dpr = Math.min(window.devicePixelRatio || 1, app.performance.dprCap);
+        canvas.width = Math.floor(app.width * app.dpr);
+        canvas.height = Math.floor(app.height * app.dpr);
+        canvas.style.width = `${app.width}px`;
+        canvas.style.height = `${app.height}px`;
+        ctx.setTransform(app.dpr, 0, 0, app.dpr, 0, 0);
+      }
+
+      function averagePoints(points) {
+        return points.reduce(
+          (sum, point) => ({ x: sum.x + point.x / points.length, y: sum.y + point.y / points.length }),
+          { x: 0, y: 0 },
+        );
+      }
+
+      function landmarkDistance(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+      }
+
+      function classifyGesture(landmarks) {
+        if (landmarkDistance(landmarks[4], landmarks[8]) < 0.07) return "PINCH";
+        const checks = [
+          [8, 6],
+          [12, 10],
+          [16, 14],
+          [20, 18],
+        ];
+        const palm = {
+          x: PALM_POINTS.reduce((sum, index) => sum + landmarks[index].x, 0) / PALM_POINTS.length,
+          y: PALM_POINTS.reduce((sum, index) => sum + landmarks[index].y, 0) / PALM_POINTS.length,
+          z: PALM_POINTS.reduce((sum, index) => sum + (landmarks[index].z || 0), 0) / PALM_POINTS.length,
+        };
+        const extended = checks.filter(([tip, pip]) => landmarkDistance(landmarks[tip], palm) > landmarkDistance(landmarks[pip], palm) * 1.22).length;
+        if (extended <= 1) return "FIST";
+        if (extended >= 3) return "PALM";
+        return "OTHER";
+      }
+
+      function toScreenPoint(landmark) {
+        const sourceWidth = video.videoWidth || app.width;
+        const sourceHeight = video.videoHeight || app.height;
+        const coverScale = Math.max(app.width / sourceWidth, app.height / sourceHeight);
+        const displayedWidth = sourceWidth * coverScale;
+        const displayedHeight = sourceHeight * coverScale;
+        const offsetX = (app.width - displayedWidth) / 2;
+        const offsetY = (app.height - displayedHeight) / 2;
+        return {
+          x: offsetX + (1 - landmark.x) * displayedWidth,
+          y: offsetY + landmark.y * displayedHeight,
+          z: landmark.z || 0,
+        };
+      }
+
+      function convertHand(landmarks, handedness) {
+        const side = handedness === "Left" ? "right" : "left";
+        const points = landmarks.map(toScreenPoint);
+        const palm = averagePoints(PALM_POINTS.map((index) => points[index]));
+        const tipsAverage = averagePoints([8, 12, 16, 20].map((index) => points[index]));
+        const previous = app.hands[side] || app.lastHands[side];
+        const history = previous ? [...previous.history, palm].slice(-10) : [palm];
+        return {
+          side,
+          points,
+          palm,
+          indexTip: points[8],
+          direction: normalized(palm, tipsAverage),
+          gesture: classifyGesture(landmarks),
+          history,
+        };
+      }
+
+      function onHandResults(results) {
+        const detected = { left: null, right: null };
+        (results.multiHandLandmarks || []).forEach((landmarks, index) => {
+          const handedness = results.multiHandedness?.[index]?.label;
+          if (!handedness) return;
+          const hand = convertHand(landmarks, handedness);
+          detected[hand.side] = hand;
+        });
+        ["left", "right"].forEach((side) => {
+          if (detected[side]) {
+            const previous = app.lastHands[side];
+            if (previous && distance(previous.palm, detected[side].palm) > 2) {
+              addHandTrail(detected[side].palm, detected[side].side);
+            }
+            app.lastHands[side] = detected[side];
+          }
+        });
+        app.hands = detected;
+      }
+
+      function addHandTrail(point, side) {
+        for (let i = 0; i < 2; i += 1) {
+          app.handTrails.push({
+            x: point.x + (Math.random() - 0.5) * 18,
+            y: point.y + (Math.random() - 0.5) * 18,
+            vx: (Math.random() - 0.5) * 0.6,
+            vy: -0.25 - Math.random() * 0.45,
+            life: 1,
+            decay: 0.035 + Math.random() * 0.025,
+            side,
+            char: randomChar(),
+          });
+        }
+        if (app.handTrails.length > 180) app.handTrails.splice(0, app.handTrails.length - 180);
+      }
+
+      function addSparkles(x, y, count = 10, energy = 1) {
+        for (let i = 0; i < count; i += 1) {
+          const angle = Math.random() * TAU;
+          const speed = (0.6 + Math.random() * 2.5) * energy;
+          app.sparkles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: 0.025 + Math.random() * 0.035,
+            char: randomChar(),
+            color: Math.random() > 0.34 ? GOLD : PURPLE,
+            size: 4.8,
+            blur: 12,
+          });
+        }
+        if (app.sparkles.length > 300) app.sparkles.splice(0, app.sparkles.length - 300);
+      }
+
+      function addTransferTrail(x, y, count = 7) {
+        for (let i = 0; i < count; i += 1) {
+          const angle = Math.random() * TAU;
+          const speed = 0.2 + Math.random() * 1.25;
+          app.sparkles.push({
+            x: x + (Math.random() - 0.5) * 12,
+            y: y + (Math.random() - 0.5) * 12,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 0.12,
+            life: 1,
+            decay: 0.011 + Math.random() * 0.013,
+            char: randomChar(),
+            color: Math.random() > 0.42 ? GOLD : PURPLE,
+            size: 6 + Math.random() * 1.4,
+            blur: 18,
+          });
+        }
+        if (app.sparkles.length > 300) app.sparkles.splice(0, app.sparkles.length - 300);
+      }
+
+      function updateAmbientParticles() {
+        for (const particle of app.handTrails) {
+          particle.x += particle.vx;
+          particle.y += particle.vy;
+          particle.life -= particle.decay;
+        }
+        for (const particle of app.sparkles) {
+          particle.x += particle.vx;
+          particle.y += particle.vy;
+          particle.vx *= 0.97;
+          particle.vy *= 0.97;
+          particle.life -= particle.decay;
+        }
+        app.handTrails = app.handTrails.filter((particle) => particle.life > 0);
+        app.sparkles = app.sparkles.filter((particle) => particle.life > 0);
+      }
+
+      function drawAmbientParticles() {
+        for (const particle of app.handTrails) {
+          _drawGlyph(ctx, particle.char, particle.x, particle.y, 4.4, GOLD_DARK, 8, particle.life * 0.68);
+        }
+        for (const particle of app.sparkles) {
+          _drawGlyph(ctx, particle.char, particle.x, particle.y, particle.size ?? 4.8, particle.color, particle.blur ?? 12, particle.life);
+        }
+      }
+
+      function drawHand(hand) {
+        if (!hand) return;
+        ctx.save();
+        ctx.strokeStyle = "rgba(212,175,106,0.45)";
+        ctx.lineWidth = 1;
+        ctx.shadowColor = GOLD_DARK;
+        ctx.shadowBlur = 7;
+        for (const [from, to] of HAND_CONNECTIONS) {
+          ctx.beginPath();
+          ctx.moveTo(hand.points[from].x, hand.points[from].y);
+          ctx.lineTo(hand.points[to].x, hand.points[to].y);
+          ctx.stroke();
+        }
+        ctx.restore();
+        hand.points.forEach((point, index) => {
+          _drawGlyph(ctx, ASCII[(index * 7 + app.frame) % ASCII.length], point.x, point.y, index % 4 === 0 ? 4.6 : 3.6, GOLD_MID, 7, 0.74);
+        });
+        FINGERTIPS.forEach((index) => {
+          const point = hand.points[index];
+          ctx.save();
+          ctx.fillStyle = index === 8 ? GOLD : PURPLE;
+          ctx.shadowColor = ctx.fillStyle;
+          ctx.shadowBlur = index === 8 ? 20 : 13;
+          ctx.beginPath();
+          ctx.arc(point.x, point.y, index === 8 ? 4.2 : 2.6, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      function ringCharacters(x, y, radius, count, rotation, color = GOLD, size = 5.5, alpha = 1, yScale = 1) {
+        for (let index = 0; index < count; index += app.performance.glyphStride) {
+          const angle = rotation + (index / count) * TAU;
+          _drawGlyph(ctx, ASCII[(index * 5 + Math.floor(app.time / 180)) % ASCII.length], x + Math.cos(angle) * radius, y + Math.sin(angle) * radius * yScale, size, color, 11, alpha);
+        }
+      }
+
+      function drawGlobe() {
+        const { x, y } = app.globePos;
+        const radius = app.globeRadius;
+        const rotation = app.time * 0.00075;
+        ctx.save();
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 1.22);
+        glow.addColorStop(0, "rgba(143,109,219,0.19)");
+        glow.addColorStop(0.62, "rgba(212,175,106,0.07)");
+        glow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 1.22, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+
+        const globePoints = [];
+        for (let latitudeIndex = -4; latitudeIndex <= 4; latitudeIndex += 1) {
+          const latitude = (latitudeIndex / 5) * (Math.PI / 2);
+          for (let step = 0; step < 32; step += 1) {
+            const longitude = (step / 32) * TAU + rotation;
+            globePoints.push({
+              x: x + Math.sin(longitude) * Math.cos(latitude) * radius,
+              y: y + Math.sin(latitude) * radius,
+              z: Math.cos(longitude) * Math.cos(latitude),
+              seed: latitudeIndex * 40 + step,
+              equator: latitudeIndex === 0,
+            });
+          }
+        }
+        for (let longitudeIndex = 0; longitudeIndex < 12; longitudeIndex += 1) {
+          const longitude = (longitudeIndex / 12) * TAU + rotation;
+          for (let step = -12; step <= 12; step += 1) {
+            const latitude = (step / 12) * (Math.PI / 2);
+            globePoints.push({
+              x: x + Math.sin(longitude) * Math.cos(latitude) * radius,
+              y: y + Math.sin(latitude) * radius,
+              z: Math.cos(longitude) * Math.cos(latitude),
+              seed: 500 + longitudeIndex * 30 + step,
+            });
+          }
+        }
+        globePoints.sort((a, b) => a.z - b.z);
+        globePoints.forEach((point, index) => {
+          if (index % app.performance.glyphStride !== 0) return;
+          const depth = clamp((point.z + 1) / 2, 0, 1);
+          _drawGlyph(ctx, ASCII[Math.abs(point.seed) % ASCII.length], point.x, point.y, point.equator ? 7.2 : 5.9, point.equator ? GOLD : depth > 0.5 ? GOLD_MID : PURPLE_DARK, 8 + depth * 9, 0.3 + depth * 0.7);
+        });
+        ringCharacters(x, y, radius * 1.03, 40, rotation * 0.45, GOLD, 6.4, 0.94, 0.22);
+      }
+
+      function drawSealLayer() {
+        const jitter = 3 + Math.sin(app.time * 0.022) * 1.8;
+        const x = app.spellPos.x + (Math.random() - 0.5) * jitter;
+        const y = app.spellPos.y + (Math.random() - 0.5) * jitter;
+        const pulse = 0.5 + Math.sin(app.time * 0.012) * 0.5;
+        const flicker = 0.82 + Math.sin(app.time * 0.041) * 0.16;
+
+        ctx.save();
+        const sealGlow = ctx.createRadialGradient(x, y, 0, x, y, 218);
+        sealGlow.addColorStop(0, `rgba(255,225,140,${0.17 + pulse * 0.1})`);
+        sealGlow.addColorStop(0.32, "rgba(160,120,240,0.12)");
+        sealGlow.addColorStop(0.7, "rgba(143,109,219,0.055)");
+        sealGlow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = sealGlow;
+        ctx.beginPath();
+        ctx.arc(x, y, 218, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+
+        [
+          [52, 22, app.time * 0.0044, GOLD, 1],
+          [72, 28, -app.time * 0.0038, PURPLE, 0.76],
+          [94, 34, app.time * 0.0031, GOLD, 1],
+          [117, 42, -app.time * 0.0027, PURPLE, 0.62],
+          [143, 48, app.time * 0.0022, GOLD_MID, 1],
+          [169, 54, -app.time * 0.0019, PURPLE, 0.72],
+          [197 + pulse * 5, 62, app.time * 0.0015, GOLD, 1],
+        ].forEach(([radius, count, rotation, color, yScale], index) => {
+          ringCharacters(x, y, radius, count, rotation, color, index < 2 ? 5.6 : 5.2, 0.78 + flicker * 0.2, yScale);
+        });
+
+        for (let crack = 0; crack < 14; crack += 1) {
+          const angle = (crack / 14) * TAU + Math.sin(app.time * 0.006 + crack) * 0.14;
+          for (let step = 1; step <= 11; step += app.performance.glyphStride) {
+            const radius = 13 + step * 16 + Math.sin(step * 2.6 + crack * 1.7) * 8;
+            const fractureAngle = angle + Math.sin(step * 3.1 + crack) * 0.055;
+            _drawGlyph(ctx, ASCII[(crack + step * 3) % ASCII.length], x + Math.cos(fractureAngle) * radius, y + Math.sin(fractureAngle) * radius, step < 5 ? 6.2 : 5.3, crack % 2 ? PURPLE : GOLD, 18, 0.9 * flicker);
+            if (step === 6 || step === 9) {
+              const branchAngle = fractureAngle + (crack % 2 ? 1 : -1) * 0.25;
+              for (let branch = 1; branch <= 3; branch += app.performance.glyphStride) {
+                const branchRadius = radius + branch * 12;
+                _drawGlyph(ctx, ASCII[(crack * 5 + step + branch) % ASCII.length], x + Math.cos(branchAngle) * branchRadius, y + Math.sin(branchAngle) * branchRadius, 4.9, crack % 3 ? GOLD_MID : PURPLE, 17, 0.82 * flicker);
+              }
+            }
+          }
+        }
+
+        for (let orbit = 0; orbit < 32; orbit += app.performance.glyphStride) {
+          const ring = orbit % 2;
+          const angle = (orbit / 32) * TAU + app.time * (ring ? -0.0046 : 0.0054);
+          const radius = (ring ? 127 : 181) + Math.sin(app.time * 0.014 + orbit) * 9;
+          _drawGlyph(ctx, ASCII[(orbit * 7 + app.frame) % ASCII.length], x + Math.cos(angle) * radius, y + Math.sin(angle) * radius * (ring ? 0.73 : 1), ring ? 6.8 : 5.8, ring ? GOLD : PURPLE, 20, 0.9);
+        }
+
+        ringCharacters(x, y, 39, 18, -app.time * 0.006, GOLD, 6.8, 1);
+        ringCharacters(x, y, 28 + pulse * 7, 14, app.time * 0.008, PURPLE, 6.2, 0.98);
+
+        for (let spark = 0; spark < 18; spark += app.performance.glyphStride) {
+          const drift = (app.time * 0.00042 + spark / 18) % 1;
+          const angle = spark * 2.4 + app.time * 0.0018;
+          const radius = 52 + drift * 185;
+          _drawGlyph(ctx, ASCII[(spark * 9 + app.frame) % ASCII.length], x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, 5.2, spark % 3 ? GOLD : PURPLE, 18, (1 - drift) * 0.86);
+        }
+
+        ctx.save();
+        ctx.fillStyle = `rgba(255,225,140,${0.82 + pulse * 0.18})`;
+        ctx.shadowColor = PURPLE;
+        ctx.shadowBlur = 52 + pulse * 24;
+        ctx.beginPath();
+        ctx.arc(x, y, 8 + pulse * 6, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function hasBothHands() {
+        return Boolean(app.hands.left && app.hands.right);
+      }
+
+      function bothHandsOrLast() {
+        return {
+          left: app.hands.left || app.lastHands.left,
+          right: app.hands.right || app.lastHands.right,
+        };
+      }
+
+      function enterState(nextState) {
+        app.state = nextState;
+        app.stateFrames = 0;
+        app.missingFrames = 0;
+        if (nextState === "GLOBE") {
+          app.globeFistSeen = false;
+          sfxSummon();
+        } else if (nextState === "SHAPE") {
+          app.framingFrames = 0;
+          app.charge = null;
+        } else if (nextState === "CHARGE") {
+          beginCharge();
+          sfxCharge();
+        } else if (nextState === "SEAL") {
+          const ratio = app.charge?.ratio ?? 0.45;
+          app.sealScale = clamp(0.3 + ratio * 0.7, 0.18, 0.64);
+          sfxSeal();
+        } else if (nextState === "BLAST") {
+          beginBlast();
+          sfxBlast();
+        }
+      }
+
+      function resetToIdle() {
+        app.activeHand = "right";
+        app.transfer = null;
+        app.blast = null;
+        app.charge = null;
+        app.globeFistSeen = false;
+        enterState("IDLE");
+      }
+
+      function updateIdle() {
+        if (!hasBothHands()) return;
+        if (distance(app.hands.left.indexTip, app.hands.right.indexTip) < 100) {
+          const midpoint = mixPoint(app.hands.left.indexTip, app.hands.right.indexTip, 0.5);
+          app.globePos = midpoint;
+          app.globeTargetRadius = clamp(distance(app.hands.left.indexTip, app.hands.right.indexTip) * 0.75, 50, 450);
+          app.globeRadius = app.globeTargetRadius;
+          app.spellPos = { ...midpoint };
+          enterState("GLOBE");
+        }
+      }
+
+      function updateGlobe() {
+        if (!hasBothHands()) {
+          app.missingFrames += 1;
+          if (app.missingFrames > 45) resetToIdle();
+          return;
+        }
+        app.missingFrames = 0;
+        const targetPosition = mixPoint(app.hands.left.indexTip, app.hands.right.indexTip, 0.5);
+        app.globePos = mixPoint(app.globePos, targetPosition, 0.22);
+        app.globeTargetRadius = clamp(distance(app.hands.left.indexTip, app.hands.right.indexTip) * 0.75, 50, 450);
+        app.globeRadius = lerp(app.globeRadius, app.globeTargetRadius, 0.14);
+        if (app.hands.right.gesture === "FIST") app.globeFistSeen = true;
+        if (app.globeFistSeen && app.hands.right.gesture === "PALM") {
+          app.spellPos = { ...app.globePos };
+          sfxWhoosh();
+          addSparkles(app.spellPos.x, app.spellPos.y, 28, 1.2);
+          enterState("SHAPE");
+        }
+      }
+
+      function detectWave(hand) {
+        if (!hand || hand.history.length < 7) return false;
+        const latest = hand.history[hand.history.length - 1];
+        for (let offset = 6; offset <= 10 && hand.history.length > offset; offset += 1) {
+          const earlier = hand.history[hand.history.length - 1 - offset];
+          const dx = latest.x - earlier.x;
+          const dy = latest.y - earlier.y;
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) return true;
+        }
+        return false;
+      }
+
+      function beginsFramingPose(left, right) {
+        if (!left || !right) return false;
+        const horizontal = Math.abs(left.palm.x - right.palm.x);
+        const vertical = Math.abs(left.palm.y - right.palm.y);
+        if (horizontal >= 360 || vertical < 70 || vertical > 460) return false;
+        const midpoint = mixPoint(left.palm, right.palm, 0.5);
+        return dot(left.direction, normalized(left.palm, midpoint)) > 0.22 && dot(right.direction, normalized(right.palm, midpoint)) > 0.22;
+      }
+
+      function startTransfer(fromSide, toSide) {
+        const hands = bothHandsOrLast();
+        const target = hands[toSide]?.indexTip || app.spellPos;
+        app.transfer = {
+          frame: 0,
+          duration: 12,
+          fromSide,
+          toSide,
+          start: { ...app.spellPos },
+          end: { x: target.x, y: target.y - 50 },
+        };
+        app.transferCooldown = 22;
+        sfxWhoosh();
+      }
+
+      function updateTransfer() {
+        const transfer = app.transfer;
+        transfer.frame += 1;
+        const amount = clamp(transfer.frame / transfer.duration, 0, 1);
+        const arcHeight = Math.min(160, Math.abs(transfer.end.x - transfer.start.x) * 0.28 + 46);
+        const control = {
+          x: (transfer.start.x + transfer.end.x) / 2,
+          y: Math.min(transfer.start.y, transfer.end.y) - arcHeight,
+        };
+        const inv = 1 - amount;
+        app.spellPos.x = inv * inv * transfer.start.x + 2 * inv * amount * control.x + amount * amount * transfer.end.x;
+        app.spellPos.y = inv * inv * transfer.start.y + 2 * inv * amount * control.y + amount * amount * transfer.end.y;
+        addTransferTrail(app.spellPos.x, app.spellPos.y);
+        if (amount >= 1) {
+          app.activeHand = transfer.toSide;
+          app.transfer = null;
+        }
+      }
+
+      function updateShape() {
+        if (app.switchCooldown > 0) app.switchCooldown -= 1;
+        if (app.transferCooldown > 0) app.transferCooldown -= 1;
+        const active = app.hands[app.activeHand];
+        const remembered = app.lastHands[app.activeHand];
+        if (!active) {
+          app.missingFrames += 1;
+          if (app.missingFrames > 45) resetToIdle();
+        } else {
+          app.missingFrames = 0;
+        }
+
+        if (app.transfer) {
+          updateTransfer();
+        } else if (active || remembered) {
+          const targetHand = active || remembered;
+          app.spellPos.x = lerp(app.spellPos.x, targetHand.indexTip.x, 0.18);
+          app.spellPos.y = lerp(app.spellPos.y, targetHand.indexTip.y - 50, 0.18);
+        }
+
+        const inactiveSide = app.activeHand === "right" ? "left" : "right";
+        const inactive = app.hands[inactiveSide];
+        if (inactive?.gesture === "PINCH" && !app.pinchLatch[inactiveSide] && app.switchCooldown === 0) {
+          app.spellIndex = (app.spellIndex + 1) % SPELL_TYPES.length;
+          app.switchCooldown = 25;
+          sfxChime();
+          addSparkles(app.spellPos.x, app.spellPos.y, 18, 0.82);
+        }
+
+        if (!app.transfer && app.transferCooldown === 0 && active && app.hands[inactiveSide] && detectWave(active)) {
+          startTransfer(app.activeHand, inactiveSide);
+        }
+
+        if (!app.transfer && beginsFramingPose(app.hands.left, app.hands.right)) {
+          app.framingFrames += 1;
+          if (app.framingFrames >= 12) enterState("CHARGE");
+        } else {
+          app.framingFrames = Math.max(0, app.framingFrames - 2);
+        }
+      }
+
+      function beginCharge() {
+        const hands = bothHandsOrLast();
+        const fallbackDistance = Math.max(180, app.lastSpellScale * 190);
+        const validHands = hands.left && hands.right;
+        const initialDistance = validHands ? distance(hands.left.palm, hands.right.palm) : fallbackDistance;
+        const initialY = validHands ? (hands.left.palm.y + hands.right.palm.y) / 2 : app.spellPos.y;
+        app.charge = {
+          initialDistance: Math.max(1, initialDistance),
+          initialY,
+          ratio: 1,
+          compressionFrames: 0,
+          missingFrames: 0,
+        };
+      }
+
+      function updateCharge() {
+        if (!hasBothHands()) {
+          app.charge.missingFrames += 1;
+          if (app.charge.missingFrames > 30) enterState("SHAPE");
+          return;
+        }
+        app.charge.missingFrames = 0;
+        const midpoint = mixPoint(app.hands.left.palm, app.hands.right.palm, 0.5);
+        app.spellPos.x = lerp(app.spellPos.x, midpoint.x, 0.24);
+        app.spellPos.y = lerp(app.spellPos.y, midpoint.y, 0.24);
+        app.charge.ratio = clamp(distance(app.hands.left.palm, app.hands.right.palm) / app.charge.initialDistance, 0.05, 1.5);
+        if (midpoint.y - app.charge.initialY > 35) {
+          enterState("BLAST");
+          return;
+        }
+        if (app.charge.ratio < 0.45) {
+          app.charge.compressionFrames += 1;
+          if (app.charge.compressionFrames >= 6) enterState("SEAL");
+        } else {
+          app.charge.compressionFrames = 0;
+        }
+      }
+
+      function updateSeal() {
+        if (!hasBothHands()) {
+          app.missingFrames += 1;
+          if (app.missingFrames > 45) enterState("SHAPE");
+          return;
+        }
+        app.missingFrames = 0;
+        const midpoint = mixPoint(app.hands.left.palm, app.hands.right.palm, 0.5);
+        app.spellPos.x = lerp(app.spellPos.x, midpoint.x, 0.2);
+        app.spellPos.y = lerp(app.spellPos.y, midpoint.y, 0.2);
+        if (midpoint.y - app.charge.initialY > 35) enterState("BLAST");
+      }
+
+      function beginBlast() {
+        const samples = _sampleSpellPoints(currentSpell().id, app.spellPos.x, app.spellPos.y, app.time, app.lastSpellScale);
+        const particleLimit = app.performance.tier === "PERFORMANCE" ? 180 : 240;
+        const particles = samples
+          .filter((sample, index) => index % app.performance.glyphStride === 0)
+          .slice(0, particleLimit)
+          .map((sample) => {
+          const outward = normalized(app.spellPos, sample);
+          const angle = Math.atan2(outward.y, outward.x) + (Math.random() - 0.5) * 0.95;
+          const speed = 2.2 + Math.random() * 7.4;
+          const selector = Math.random();
+          return {
+            ...sample,
+            type: selector < 0.5 ? "glyph" : selector < 0.85 ? "dot" : "shard",
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: 0.014 + Math.random() * 0.021,
+            friction: 0.96 + Math.random() * 0.025,
+            rotation: Math.random() * TAU,
+          };
+          });
+        app.blast = { frame: 0, particles };
+        addSparkles(app.spellPos.x, app.spellPos.y, 34, 1.65);
+      }
+
+      function updateBlast() {
+        app.blast.frame += 1;
+        if (app.blast.frame >= 3) {
+          for (const particle of app.blast.particles) {
+            particle.x += particle.vx;
+            particle.y += particle.vy;
+            particle.vx *= particle.friction;
+            particle.vy = particle.vy * particle.friction + 0.06;
+            particle.life -= particle.decay;
+            particle.rotation += 0.08;
+          }
+          app.blast.particles = app.blast.particles.filter((particle) => particle.life > 0);
+        }
+        if (app.blast.frame > 28 && app.blast.particles.length === 0) enterState("SHAPE");
+      }
+
+      function drawBlast() {
+        const { frame, particles } = app.blast;
+        if (frame <= 3) {
+          const progress = clamp(frame / 3, 0.05, 1);
+          app.lastSpellScale = renderSpell(ctx, currentSpell().id, app.spellPos.x, app.spellPos.y, app.time, {
+            mode: "collapsing",
+            scale: 1 - progress * 0.84,
+          });
+          ctx.save();
+          ctx.fillStyle = "rgba(255,245,211,0.92)";
+          ctx.shadowColor = PURPLE;
+          ctx.shadowBlur = 70;
+          ctx.beginPath();
+          ctx.arc(app.spellPos.x, app.spellPos.y, 17 + frame * 8, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+        if (frame >= 3 && frame <= 25) {
+          const amount = (frame - 3) / 22;
+          ringCharacters(app.spellPos.x, app.spellPos.y, 38 + amount * 280, 52, amount * 0.9, frame % 2 ? GOLD : PURPLE, 6.5, 1 - amount);
+          ringCharacters(app.spellPos.x, app.spellPos.y, 18 + amount * 210, 40, -amount * 1.1, frame % 2 ? PURPLE : GOLD, 5.4, (1 - amount) * 0.86);
+        }
+        if (frame >= 3) {
+          particles.forEach((particle) => {
+            if (particle.type === "glyph") {
+              _drawGlyph(ctx, particle.char, particle.x, particle.y, particle.size, particle.color, 14, particle.life);
+            } else if (particle.type === "dot") {
+              ctx.save();
+              ctx.globalAlpha = particle.life;
+              ctx.fillStyle = particle.color;
+              ctx.shadowColor = particle.color;
+              ctx.shadowBlur = 14;
+              ctx.beginPath();
+              ctx.arc(particle.x, particle.y, 1.3 + particle.size * 0.2, 0, TAU);
+              ctx.fill();
+              ctx.restore();
+            } else {
+              ctx.save();
+              ctx.globalAlpha = particle.life;
+              ctx.strokeStyle = particle.color;
+              ctx.shadowColor = particle.color;
+              ctx.shadowBlur = 13;
+              ctx.lineWidth = 1.3;
+              ctx.beginPath();
+              ctx.moveTo(particle.x, particle.y);
+              ctx.lineTo(particle.x - Math.cos(particle.rotation) * 14, particle.y - Math.sin(particle.rotation) * 14);
+              ctx.stroke();
+              ctx.restore();
+            }
+          });
+        }
+      }
+
+      function updateState() {
+        app.stateFrames += 1;
+        if (app.state === "IDLE") updateIdle();
+        else if (app.state === "GLOBE") updateGlobe();
+        else if (app.state === "SHAPE") updateShape();
+        else if (app.state === "CHARGE") updateCharge();
+        else if (app.state === "SEAL") updateSeal();
+        else if (app.state === "BLAST") updateBlast();
+      }
+
+      function drawState() {
+        if (app.state === "GLOBE") {
+          drawGlobe();
+        } else if (app.state === "SHAPE") {
+          app.lastSpellScale = renderSpell(ctx, currentSpell().id, app.spellPos.x, app.spellPos.y, app.time);
+        } else if (app.state === "CHARGE") {
+          app.lastSpellScale = renderSpell(ctx, currentSpell().id, app.spellPos.x, app.spellPos.y, app.time, {
+            mode: "charging",
+            ratio: app.charge?.ratio ?? 1,
+          });
+        } else if (app.state === "SEAL") {
+          app.lastSpellScale = renderSpell(ctx, currentSpell().id, app.spellPos.x, app.spellPos.y, app.time, {
+            mode: "sealed",
+            scale: app.sealScale,
+          });
+          drawSealLayer();
+        } else if (app.state === "BLAST" && app.blast) {
+          drawBlast();
+        }
+      }
+
+      function updatePinchLatches() {
+        ["left", "right"].forEach((side) => {
+          app.pinchLatch[side] = app.hands[side]?.gesture === "PINCH";
+        });
+      }
+
+      function updatePerformance(now) {
+        const metrics = app.performance;
+        metrics.frames += 1;
+        const elapsed = now - metrics.sampleStarted;
+        if (elapsed < 1000) return;
+        metrics.fps = Math.round((metrics.frames * 1000) / elapsed);
+        metrics.frames = 0;
+        metrics.sampleStarted = now;
+        if (metrics.tier === "BALANCED" && metrics.fps < 43) {
+          metrics.tier = "PERFORMANCE";
+          metrics.dprCap = 1;
+          metrics.glyphStride = 2;
+          metrics.recoverySamples = 0;
+          setSpellRenderQuality(0.7);
+          resizeCanvas();
+        } else if (metrics.tier === "PERFORMANCE") {
+          metrics.recoverySamples = metrics.fps > 55 ? metrics.recoverySamples + 1 : 0;
+          if (metrics.recoverySamples >= 4) {
+            metrics.tier = "BALANCED";
+            metrics.dprCap = 1.5;
+            metrics.glyphStride = 1;
+            metrics.recoverySamples = 0;
+            setSpellRenderQuality(1);
+            resizeCanvas();
+          }
+        }
+      }
+
+      function updateHud() {
+        const leftGesture = app.hands.left?.gesture || "—";
+        const rightGesture = app.hands.right?.gesture || "—";
+        connectionLine.textContent = `LINK // ${app.connected ? "TRACKING" : "STANDBY"}`;
+        stateLine.textContent = `STATE // ${app.state}`;
+        gestureLine.textContent = `GESTURE // L ${leftGesture} · R ${rightGesture}`;
+        spellNameLine.textContent = app.state === "IDLE" || app.state === "GLOBE" ? "NO ACTIVE SPELL" : currentSpell().name;
+        const details = [`ACTIVE HAND // ${app.activeHand.toUpperCase()}`, `FPS // ${app.performance.fps}`, `QUALITY // ${app.performance.tier}`];
+        if (app.state === "GLOBE") details.push(`GLOBE RADIUS // ${Math.round(app.globeRadius)} PX`, `FIST LATCH // ${app.globeFistSeen ? "ARMED" : "WAITING"}`);
+        if (app.state === "SHAPE") details.push(`FRAME HOLD // ${app.framingFrames} / 12`, `SHIFT LOCK // ${app.switchCooldown}`);
+        if (app.state === "CHARGE") details.push(`COMPRESSION // ${(app.charge?.ratio ?? 1).toFixed(2)}`, `SEAL HOLD // ${app.charge?.compressionFrames ?? 0} / 6`);
+        if (app.state === "SEAL") details.push(`SEAL SCALE // ${app.sealScale.toFixed(2)}`, `STABILITY // CRITICAL`);
+        if (app.state === "BLAST") details.push(`DISPERSAL // ${app.blast?.particles.length ?? 0} FRAGMENTS`);
+        debugLine.textContent = details.join("\n");
+        const recovering = app.missingFrames > 0 || (app.charge?.missingFrames ?? 0) > 0;
+        promptLine.textContent = recovering ? "HAND SIGNAL LOST // RETURN BOTH HANDS TO THE AETHER LENS" : STATE_PROMPTS[app.state];
+      }
+
+      function render(now) {
+        app.frame += 1;
+        app.time = now;
+        updatePerformance(now);
+        ctx.clearRect(0, 0, app.width, app.height);
+        updateAmbientParticles();
+        if (app.started) updateState();
+        drawAmbientParticles();
+        drawState();
+        drawHand(app.hands.left);
+        drawHand(app.hands.right);
+        updatePinchLatches();
+        updateHud();
+        requestAnimationFrame(render);
+      }
+
+      function createNoiseBuffer(audio) {
+        const buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let index = 0; index < data.length; index += 1) data[index] = Math.random() * 2 - 1;
+        return buffer;
+      }
+
+      function ensureAudio() {
+        if (!app.audio) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContext) return;
+          app.audio = new AudioContext();
+          app.noiseBuffer = createNoiseBuffer(app.audio);
+        }
+        if (app.audio.state === "suspended") app.audio.resume();
+      }
+
+      function tone({ frequency, endFrequency = frequency, duration = 0.2, type = "sine", gain = 0.08, delay = 0 }) {
+        if (!app.audio) return;
+        const start = app.audio.currentTime + delay;
+        const oscillator = app.audio.createOscillator();
+        const envelope = app.audio.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, start);
+        oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), start + duration);
+        envelope.gain.setValueAtTime(0.0001, start);
+        envelope.gain.exponentialRampToValueAtTime(gain, start + Math.min(0.035, duration * 0.25));
+        envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        oscillator.connect(envelope).connect(app.audio.destination);
+        oscillator.start(start);
+        oscillator.stop(start + duration + 0.03);
+      }
+
+      function noiseBurst({ duration = 0.2, gain = 0.08, filterType = "bandpass", frequency = 700, endFrequency = frequency }) {
+        if (!app.audio || !app.noiseBuffer) return;
+        const start = app.audio.currentTime;
+        const source = app.audio.createBufferSource();
+        const filter = app.audio.createBiquadFilter();
+        const envelope = app.audio.createGain();
+        source.buffer = app.noiseBuffer;
+        filter.type = filterType;
+        filter.frequency.setValueAtTime(frequency, start);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), start + duration);
+        envelope.gain.setValueAtTime(gain, start);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        source.connect(filter).connect(envelope).connect(app.audio.destination);
+        source.start(start);
+        source.stop(start + duration);
+      }
+
+      function sfxSummon() {
+        tone({ frequency: 200, endFrequency: 800, duration: 0.3, type: "sine", gain: 0.075 });
+      }
+
+      function sfxWhoosh() {
+        noiseBurst({ duration: 0.15, gain: 0.075, filterType: "bandpass", frequency: 480, endFrequency: 1300 });
+      }
+
+      function sfxChime() {
+        tone({ frequency: 800, duration: 0.2, type: "sine", gain: 0.07 });
+        tone({ frequency: 1200, duration: 0.16, type: "sine", gain: 0.035, delay: 0.04 });
+      }
+
+      function sfxCharge() {
+        tone({ frequency: 80, endFrequency: 76, duration: 0.5, type: "sine", gain: 0.09 });
+      }
+
+      function sfxSeal() {
+        tone({ frequency: 60, endFrequency: 54, duration: 0.4, type: "sine", gain: 0.12 });
+        tone({ frequency: 1200, endFrequency: 1450, duration: 0.4, type: "triangle", gain: 0.045 });
+      }
+
+      function sfxBlast() {
+        noiseBurst({ duration: 0.4, gain: 0.16, filterType: "lowpass", frequency: 2200, endFrequency: 150 });
+        tone({ frequency: 130, endFrequency: 42, duration: 0.42, type: "sine", gain: 0.1 });
+      }
+
+      async function detectFrames(now = performance.now()) {
+        if (!app.started) return;
+        if (!app.sendingFrame && now - app.lastDetectionAt >= DETECTION_INTERVAL && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+          app.lastDetectionAt = now;
+          app.sendingFrame = true;
+          try {
+            await app.mpHands.send({ image: video });
+          } catch (error) {
+            console.warn("Hand tracking frame failed.", error);
+          } finally {
+            app.sendingFrame = false;
+          }
+        }
+        requestAnimationFrame(detectFrames);
+      }
+
+      async function requestCameraStream(timeoutMs = 8000) {
+        let timeoutId;
+        const request = navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+        const timeout = new Promise((_, reject) => {
+          timeoutId = window.setTimeout(() => {
+            reject(new Error("CAMERA REQUEST TIMED OUT. OPEN HTTP://LOCALHOST:8000 IN CHROME OR EDGE."));
+          }, timeoutMs);
+        });
+        try {
+          const stream = await Promise.race([request, timeout]);
+          window.clearTimeout(timeoutId);
+          return stream;
+        } catch (error) {
+          request.then((stream) => stream.getTracks().forEach((track) => track.stop())).catch(() => {});
+          throw error;
+        }
+      }
+
+      async function startExperience() {
+        startButton.disabled = true;
+        startButton.textContent = "OPENING AETHER LENS...";
+        errorLine.textContent = "";
+        ensureAudio();
+        try {
+          if (!navigator.mediaDevices?.getUserMedia) throw new Error("CAMERA API IS NOT AVAILABLE IN THIS BROWSER.");
+          if (!window.Hands) throw new Error("MEDIAPIPE HANDS DID NOT LOAD. CHECK THE NETWORK CONNECTION.");
+          const stream = await requestCameraStream();
+          app.stream = stream;
+          video.srcObject = stream;
+          await video.play();
+          app.mpHands = new window.Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`,
+          });
+          app.mpHands.setOptions({
+            maxNumHands: 2,
+            modelComplexity: 0,
+            minDetectionConfidence: 0.65,
+            minTrackingConfidence: 0.55,
+          });
+          app.mpHands.onResults(onHandResults);
+          app.started = true;
+          app.connected = true;
+          startScreen.classList.add("hidden");
+          detectFrames();
+        } catch (error) {
+          console.error(error);
+          app.stream?.getTracks().forEach((track) => track.stop());
+          app.stream = null;
+          video.srcObject = null;
+          errorLine.textContent = `${error.message || "INITIALIZATION FAILED."} ALLOW CAMERA ACCESS AND TRY AGAIN.`;
+          startButton.disabled = false;
+          startButton.textContent = "RETRY INITIATION";
+        }
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      window.addEventListener("keydown", (event) => {
+        if (event.repeat) return;
+        if (event.key.toLowerCase() === "c" && app.state === "SHAPE") enterState("CHARGE");
+        if (event.key.toLowerCase() === "x" && app.state === "CHARGE") enterState("SEAL");
+        if (event.key.toLowerCase() === "r" && app.state === "SEAL") enterState("BLAST");
+      });
+      startButton.addEventListener("click", startExperience);
+
+      resizeCanvas();
+      requestAnimationFrame(render);
+    </script>
+  </body>
+</html>
